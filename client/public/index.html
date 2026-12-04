@@ -7,16 +7,52 @@
 </head>
 <body>
   <h1>Sondages en direct</h1>
-  <p id="status">Connexion...</p>
+
+  <div id="login">
+    <form id="login-form">
+      <input id="pseudo" placeholder="Ton pseudo">
+      <button type="submit">Se connecter</button>
+    </form>
+    <p id="error" style="color: red;"></p>
+  </div>
+
+  <div id="app" style="display: none;">
+    <p>Connecté en tant que <b id="me"></b></p>
+  </div>
+
   <a href="/admin.html">Espace animateur</a>
 
   <script src="http://localhost:4000/socket.io/socket.io.js"></script>
   <script>
-    const socket = io("http://localhost:4000");
+    let socket = null;
 
-    socket.on("connect", () => {
-      console.log("Connecté :", socket.id);
-      document.getElementById("status").textContent = "Connecté : " + socket.id;
+    const loginForm = document.getElementById("login-form");
+    const pseudoInput = document.getElementById("pseudo");
+    const errorText = document.getElementById("error");
+
+    loginForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      errorText.textContent = "";
+
+      const pseudo = pseudoInput.value;
+
+      // on se connecte seulement quand on a le pseudo
+      socket = io("http://localhost:4000", {
+        auth: { pseudo: pseudo },
+      });
+
+      socket.on("connect", () => {
+        console.log("Connecté :", socket.id);
+        document.getElementById("login").style.display = "none";
+        document.getElementById("app").style.display = "block";
+        document.getElementById("me").textContent = pseudo;
+      });
+
+      // refus du serveur (le middleware)
+      socket.on("connect_error", (err) => {
+        errorText.textContent = "Connexion refusée : " + err.message;
+        socket.disconnect();
+      });
     });
   </script>
 </body>
