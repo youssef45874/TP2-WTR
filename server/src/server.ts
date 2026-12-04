@@ -74,11 +74,12 @@ io.on("connection", (socket) => {
 
     const oldRoom = participant.room;
     participant.room = room;
-    socket.join(room);
 
     if (oldRoom) {
+      socket.leave(oldRoom);
       sendMembers(oldRoom);
     }
+    socket.join(room);
     sendMembers(room);
     callback({ ok: true });
   });
@@ -90,5 +91,24 @@ io.on("connection", (socket) => {
     if (participant && participant.room) {
       sendMembers(participant.room);
     }
+  });
+});
+
+const admin = io.of("/admin");
+
+admin.use((socket, next) => {
+  const token = socket.handshake.auth.token;
+  if (!token || token !== process.env.ADMIN_TOKEN) {
+    return next(new Error("Token animateur invalide"));
+  }
+  next();
+});
+
+admin.on("connection", (socket) => {
+  console.log("Animateur connecté :", socket.id);
+  socket.emit("rooms:list", ROOMS);
+
+  socket.on("disconnect", () => {
+    console.log("Animateur parti :", socket.id);
   });
 });

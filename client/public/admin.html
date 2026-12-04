@@ -7,7 +7,61 @@
 </head>
 <body>
   <h1>Espace animateur</h1>
-  <p>A faire</p>
+
+  <div id="login">
+    <form id="login-form">
+      <input id="token" type="password" placeholder="Token animateur">
+      <button type="submit">Entrer</button>
+    </form>
+    <p id="error" style="color: red;"></p>
+  </div>
+
+  <div id="app" style="display: none;">
+    <p>Connecté en tant qu'animateur</p>
+    <h2>Salles</h2>
+    <ul id="rooms"></ul>
+  </div>
+
   <a href="/">Retour</a>
+
+  <script src="http://localhost:4000/socket.io/socket.io.js"></script>
+  <script>
+    let socket = null;
+
+    const loginForm = document.getElementById("login-form");
+    const errorText = document.getElementById("error");
+
+    loginForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      errorText.textContent = "";
+
+      const token = document.getElementById("token").value;
+
+      socket = io("http://localhost:4000/admin", {
+        auth: { token: token },
+      });
+
+      socket.on("connect", () => {
+        console.log("Animateur connecté :", socket.id);
+        document.getElementById("login").style.display = "none";
+        document.getElementById("app").style.display = "block";
+      });
+
+      socket.on("connect_error", (err) => {
+        errorText.textContent = "Accès refusé : " + err.message;
+        socket.disconnect();
+      });
+
+      socket.on("rooms:list", (rooms) => {
+        const ul = document.getElementById("rooms");
+        ul.innerHTML = "";
+        for (const room of rooms) {
+          const li = document.createElement("li");
+          li.textContent = room;
+          ul.appendChild(li);
+        }
+      });
+    });
+  </script>
 </body>
 </html>
