@@ -18,6 +18,14 @@
 
   <div id="app" style="display: none;">
     <p>Connecté en tant que <b id="me"></b></p>
+
+    <h2>Salles</h2>
+    <div id="rooms"></div>
+    <p>Salle actuelle : <b id="current-room">aucune</b></p>
+    <p id="room-error" style="color: red;"></p>
+
+    <h3>Présents</h3>
+    <ul id="members"></ul>
   </div>
 
   <a href="/admin.html">Espace animateur</a>
@@ -51,7 +59,39 @@
         errorText.textContent = "Connexion refusée : " + err.message;
         socket.disconnect();
       });
+
+      socket.on("rooms:list", (rooms) => {
+        const div = document.getElementById("rooms");
+        div.innerHTML = "";
+        for (const room of rooms) {
+          const btn = document.createElement("button");
+          btn.textContent = room;
+          btn.onclick = () => joinRoom(room);
+          div.appendChild(btn);
+        }
+      });
+
+      socket.on("room:members", (members) => {
+        const ul = document.getElementById("members");
+        ul.innerHTML = "";
+        for (const m of members) {
+          const li = document.createElement("li");
+          li.textContent = m;
+          ul.appendChild(li);
+        }
+      });
     });
+
+    function joinRoom(room) {
+      document.getElementById("room-error").textContent = "";
+      socket.emit("room:join", room, (res) => {
+        if (res.ok) {
+          document.getElementById("current-room").textContent = room;
+        } else {
+          document.getElementById("room-error").textContent = res.error;
+        }
+      });
+    }
   </script>
 </body>
 </html>

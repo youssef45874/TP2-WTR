@@ -20,7 +20,24 @@ const io = new Server(server, {
   cors: { origin: "*" },
 });
 
+const ROOMS = ["Salle A", "Salle B", "Salle C"];
+
 const participants = new Map<string, Participant>();
+
+type JoinResponse = {
+  ok: boolean;
+  error?: string;
+};
+
+function sendMembers(room: string) {
+  const pseudos: string[] = [];
+  for (const p of participants.values()) {
+    if (p.room === room) {
+      pseudos.push(p.pseudo);
+    }
+  }
+  io.to(room).emit("room:members", pseudos);
+}
 
 io.use((socket, next) => {
   const pseudo = socket.handshake.auth.pseudo;
@@ -44,8 +61,34 @@ io.on("connection", (socket) => {
   participants.set(socket.id, { pseudo: pseudo, room: null });
   console.log("Connecté :", pseudo, socket.id);
 
+  socket.emit("rooms:list", ROOMS);
+
+  socket.on("room:join", (room: string, callback: (res: JoinResponse) => void) => {
+    const participant = participants.get(socket.id);
+    if (!participant) {
+      return;
+    }
+    if (!ROOMS.includes(room)) {
+      return callback({ ok: false, error: "Cette salle n'existe pas" });
+    }
+
+    const oldRoom = participant.room;
+    participant.room = room;
+    socket.join(room);
+
+    if (oldRoom) {
+      sendMembers(oldRoom);
+    }
+    sendMembers(room);
+    callback({ ok: true });
+  });
+
   socket.on("disconnect", () => {
     console.log("Parti :", pseudo);
+    const participant = participants.get(socket.id);
     participants.delete(socket.id);
+    if (participant && participant.room) {
+      sendMembers(participant.room);
+    }
   });
 });
