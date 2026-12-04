@@ -20,10 +20,8 @@ const io = new Server(server, {
   cors: { origin: "*" },
 });
 
-// les participants connectés, la clé c'est le socket.id
 const participants = new Map<string, Participant>();
 
-// F1 : on vérifie le pseudo avant d'accepter la connexion
 io.use((socket, next) => {
   const pseudo = socket.handshake.auth.pseudo;
 
@@ -48,5 +46,6 @@ io.on("connection", (socket) => {
 
   socket.on("disconnect", () => {
     console.log("Parti :", pseudo);
+    participants.delete(socket.id);
   });
 });

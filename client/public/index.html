@@ -36,7 +36,6 @@
 
       const pseudo = pseudoInput.value;
 
-      // on se connecte seulement quand on a le pseudo
       socket = io("http://localhost:4000", {
         auth: { pseudo: pseudo },
       });
@@ -48,7 +47,6 @@
         document.getElementById("me").textContent = pseudo;
       });
 
-      // refus du serveur (le middleware)
       socket.on("connect_error", (err) => {
         errorText.textContent = "Connexion refusée : " + err.message;
         socket.disconnect();

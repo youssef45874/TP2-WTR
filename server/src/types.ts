@@ -1,4 +1,3 @@
-// les 3 types donnés dans le sujet
 
 export type Participant = {
   pseudo: string;
