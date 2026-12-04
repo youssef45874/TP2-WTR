@@ -18,8 +18,22 @@
 
   <div id="app" style="display: none;">
     <p>Connecté en tant qu'animateur</p>
-    <h2>Salles</h2>
-    <ul id="rooms"></ul>
+
+    <h2>Ouvrir un sondage</h2>
+    <form id="poll-form">
+      <select id="room"></select>
+      <br>
+      <input id="question" placeholder="Question" size="40">
+      <br>
+      <input id="choices" placeholder="Choix séparés par des virgules" size="40">
+      <br>
+      <button type="submit">Ouvrir</button>
+      <button type="button" id="close-btn">Clore le sondage de la salle</button>
+    </form>
+    <p id="message"></p>
+
+    <h2>Résultats</h2>
+    <div id="results"></div>
   </div>
 
   <a href="/">Retour</a>
@@ -27,9 +41,11 @@
   <script src="http://localhost:4000/socket.io/socket.io.js"></script>
   <script>
     let socket = null;
+    const allResults = {};
 
     const loginForm = document.getElementById("login-form");
     const errorText = document.getElementById("error");
+    const message = document.getElementById("message");
 
     loginForm.addEventListener("submit", (e) => {
       e.preventDefault();
@@ -53,15 +69,62 @@
       });
 
       socket.on("rooms:list", (rooms) => {
-        const ul = document.getElementById("rooms");
-        ul.innerHTML = "";
+        const select = document.getElementById("room");
+        select.innerHTML = "";
         for (const room of rooms) {
-          const li = document.createElement("li");
-          li.textContent = room;
-          ul.appendChild(li);
+          const option = document.createElement("option");
+          option.value = room;
+          option.textContent = room;
+          select.appendChild(option);
+        }
+      });
+
+      socket.on("poll:results", (data) => {
+        allResults[data.pollId] = data;
+        showResults();
+      });
+    });
+
+    document.getElementById("poll-form").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const room = document.getElementById("room").value;
+      const question = document.getElementById("question").value;
+      const choices = document.getElementById("choices").value.split(",").map((c) => c.trim());
+
+      socket.emit("poll:open", { room: room, question: question, choices: choices }, (res) => {
+        if (res.ok) {
+          message.textContent = "Sondage ouvert dans " + room;
+        } else {
+          message.textContent = "Refusé : " + res.error;
         }
       });
     });
+
+    document.getElementById("close-btn").addEventListener("click", () => {
+      const room = document.getElementById("room").value;
+      socket.emit("poll:close", room, (res) => {
+        if (res.ok) {
+          message.textContent = "Sondage clos dans " + room;
+        } else {
+          message.textContent = "Refusé : " + res.error;
+        }
+      });
+    });
+
+    function showResults() {
+      const div = document.getElementById("results");
+      div.innerHTML = "";
+      for (const id in allResults) {
+        const data = allResults[id];
+        const p = document.createElement("p");
+        let text = data.room + " - " + data.question + " : ";
+        for (const choice in data.results) {
+          text += choice + " (" + data.results[choice] + ") ";
+        }
+        p.textContent = text;
+        div.appendChild(p);
+      }
+    }
   </script>
 </body>
 </html>

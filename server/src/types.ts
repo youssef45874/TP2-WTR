@@ -1,4 +1,3 @@
-
 export type Participant = {
   pseudo: string;
   room: string | null;
@@ -13,7 +12,7 @@ export type Poll = {
 };
 
 export type Vote = {
-  pollId: Poll["id"];
-  pseudo: Participant["pseudo"];
+  pollId: number;
+  pseudo: string;
   choice: string;
 };

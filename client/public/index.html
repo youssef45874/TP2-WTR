@@ -26,6 +26,14 @@
 
     <h3>Présents</h3>
     <ul id="members"></ul>
+
+    <div id="poll" style="display: none;">
+      <h2 id="poll-question"></h2>
+      <div id="poll-choices"></div>
+      <p id="vote-message"></p>
+      <h3 id="results-title">Résultats</h3>
+      <ul id="results"></ul>
+    </div>
   </div>
 
   <a href="/admin.html">Espace animateur</a>
@@ -80,13 +88,65 @@
           ul.appendChild(li);
         }
       });
+
+      socket.on("poll:new", (data) => {
+        currentPoll = data.poll;
+        document.getElementById("poll").style.display = "block";
+        document.getElementById("poll-question").textContent = data.poll.question;
+        document.getElementById("vote-message").textContent = "";
+        document.getElementById("results-title").textContent = "Résultats";
+
+        const div = document.getElementById("poll-choices");
+        div.innerHTML = "";
+        for (const choice of data.poll.choices) {
+          const btn = document.createElement("button");
+          btn.textContent = choice;
+          btn.onclick = () => vote(choice);
+          div.appendChild(btn);
+        }
+        showResults(data.results);
+      });
+
+      socket.on("poll:results", (data) => {
+        showResults(data.results);
+      });
+
+      socket.on("poll:closed", (data) => {
+        document.getElementById("poll-choices").innerHTML = "";
+        document.getElementById("results-title").textContent = "Résultats finaux (sondage clos)";
+        showResults(data.results);
+      });
     });
+
+    let currentPoll = null;
+
+    function vote(choice) {
+      socket.emit("poll:vote", { pollId: currentPoll.id, choice: choice }, (res) => {
+        if (res.ok) {
+          document.getElementById("vote-message").textContent = "Vote accepté : " + choice;
+        } else {
+          document.getElementById("vote-message").textContent = "Vote refusé : " + res.error;
+        }
+      });
+    }
+
+    function showResults(results) {
+      const ul = document.getElementById("results");
+      ul.innerHTML = "";
+      for (const choice in results) {
+        const li = document.createElement("li");
+        li.textContent = choice + " : " + results[choice];
+        ul.appendChild(li);
+      }
+    }
 
     function joinRoom(room) {
       document.getElementById("room-error").textContent = "";
       socket.emit("room:join", room, (res) => {
         if (res.ok) {
           document.getElementById("current-room").textContent = room;
+          document.getElementById("poll").style.display = "none";
+          currentPoll = null;
         } else {
           document.getElementById("room-error").textContent = res.error;
         }
