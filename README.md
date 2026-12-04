@@ -21,3 +21,6 @@ Pour arrêter :
 ```
 docker compose down
 ```
+# Note
+
+Jai trouvé un bug:les participants qui rejoignent une salle après le lancement dun sondage ne peuvent pas voter mais je nai pas eu le temps de le corriger
